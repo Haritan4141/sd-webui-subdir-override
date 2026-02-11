@@ -32,6 +32,30 @@ def _unique_path(path: str) -> str:
         i += 1
 
 
+def _next_seq_path(dst_dir: str, original_name: str) -> str:
+    stem, ext = os.path.splitext(original_name)
+    m = re.match(r"^(\d+)(.*)$", stem)
+    if not m:
+        return _unique_path(os.path.join(dst_dir, original_name))
+
+    original_num, rest = m.groups()
+    width = len(original_num)
+    max_num = -1
+    seq_pattern = re.compile(r"^(\d+)(?:[-._].*)?$")
+
+    for name in os.listdir(dst_dir):
+        other_stem, other_ext = os.path.splitext(name)
+        if other_ext.lower() != ext.lower():
+            continue
+        n = seq_pattern.match(other_stem)
+        if n:
+            max_num = max(max_num, int(n.group(1)))
+
+    next_num = max_num + 1
+    candidate = f"{next_num:0{width}d}{rest}{ext}"
+    return _unique_path(os.path.join(dst_dir, candidate))
+
+
 def _on_image_saved(params):
     src = getattr(params, "filename", None)
     if not src or not os.path.isfile(src):
@@ -48,7 +72,7 @@ def _on_image_saved(params):
     try:
         with _move_lock:
             os.makedirs(dst_dir, exist_ok=True)
-            dst = _unique_path(os.path.join(dst_dir, os.path.basename(src)))
+            dst = _next_seq_path(dst_dir, os.path.basename(src))
             shutil.move(src, dst)
     except Exception as e:
         print(f"[subdir_override] move failed: {e}")
