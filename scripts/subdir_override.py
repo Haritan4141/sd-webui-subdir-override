@@ -55,6 +55,8 @@ def _on_image_saved(params):
 
 
 class SubdirOverrideScript(scripts.Script):
+    sorting_priority = -10
+
     def title(self):
         return "Subdirectory override"
 
